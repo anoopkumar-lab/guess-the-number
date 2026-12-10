@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e5412f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Guess the Number</title>
+<meta name="claude:search" content="A number guessing game: the computer hides a number and you guess it with higher or lower clues, a hot and cold hint and a range bar that narrows as you play. Four levels from 1 to 50 up to 1 to 10,000, limited tries, stars, best scores and streaks. Big carnival lottery-ball look with a large keypad for phones and synthesised sound effects with a mute button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful fairground stall, loud but tidy, made for big thumbs.
+   IDEA: a lottery-ball draw; each level is a ball, your guess is the ball in the window.
+   PICTURE: a large glossy ball showing the guess, and a ticket-strip range bar that narrows.
+   COLOUR and TYPE: tomato red stall, cream ticket paper, ink, sunflower accent; Fredoka + Nunito.
+   LAYOUT: one centred column: tries, ball, clue, range, keypad, history; launch has a 2x2 grid of balls. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff3df,#1b110e);--card:light-dark(#fffaf1,#2a1b16);--ink:light-dark(#2a1612,#fbeee0);--mute:light-dark(#7a5d52,#c8ab9c);
+--red:#e5412f;--redd:#b72a1c;--sun:#ffc531;--line:light-dark(#ecd3b5,#4a3029);--hot:#ff5a2b;--cold:#3d8fe0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 18px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+h1,h2,.f{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.top{background:var(--red);color:#fff;padding:10px max(4vw,12px);display:flex;align-items:center;gap:10px;position:relative}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:14px;background:radial-gradient(circle at 10px 0,var(--red) 10px,transparent 11px) 0 0/20px 14px repeat-x}
+.top h1{font-size:clamp(26px,6vw,36px);flex:1;cursor:pointer}
+.ib{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16)}
+.ib svg{width:28px;height:28px}
+main{max-width:640px;margin:0 auto;padding:30px 16px 40px}
+.hide{display:none!important}
+/* launch */
+.lead{font-size:20px;text-align:center;color:var(--mute);margin:6px 0 22px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px 10px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;transition:transform .15s}
+.tile:hover{transform:translateY(-3px)}
+.tile svg{width:min(120px,30vw);height:auto}
+.tile h2{font-size:26px}.tile small{color:var(--mute);font-size:16px}
+.tile .best{font-size:15px;background:var(--bg);border-radius:99px;padding:2px 12px}
+.tag{position:absolute;top:10px;right:10px;background:var(--sun);color:#2a1612;font-size:14px;font-weight:800;border-radius:99px;padding:2px 10px}
+.stats{display:flex;justify-content:center;gap:28px;margin-top:26px;text-align:center;flex-wrap:wrap}
+.stats b{display:block;font:700 30px Fredoka,sans-serif}.stats span{color:var(--mute);font-size:15px}
+.how{margin-top:24px;color:var(--mute);font-size:16px;text-align:center}
+/* game */
+.tries{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.tries i{width:16px;height:16px;border-radius:50%;background:var(--red);box-shadow:inset 0 -3px 0 var(--redd)}
+.tries i.u{background:var(--line);box-shadow:none}
+.tl{text-align:center;color:var(--mute);font-size:16px;margin-bottom:6px}
+.stage{display:flex;align-items:center;justify-content:center;gap:14px}
+#ball{width:min(190px,46vw);height:auto;filter:drop-shadow(0 10px 8px rgba(80,20,10,.25))}
+#ball.pop{animation:pop .35s}
+@keyframes pop{40%{transform:scale(1.08) rotate(-4deg)}}
+.arrow{width:56px;height:56px;opacity:0;transition:opacity .2s}
+.arrow.on{opacity:1}
+#msg{text-align:center;font:700 clamp(28px,7vw,40px) Fredoka,sans-serif;margin:8px 0 2px;min-height:1.1em}
+#sub{text-align:center;min-height:1.5em;color:var(--mute)}
+.heat{display:inline-block;border-radius:99px;padding:1px 12px;color:#fff;font-weight:800}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+/* range ticket */
+.range{margin:16px 0 6px}
+.bar{position:relative;height:30px;border-radius:15px;background:repeating-linear-gradient(135deg,var(--line) 0 6px,transparent 6px 12px);border:2px solid var(--line);overflow:hidden}
+.win{position:absolute;top:0;bottom:0;background:var(--sun);border-radius:12px;transition:left .4s,width .4s}
+.mk{position:absolute;top:3px;bottom:3px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ink);opacity:.55}
+.rl{display:flex;justify-content:space-between;font-size:15px;color:var(--mute);margin-top:4px}
+.rl b{color:var(--ink);font:700 20px Fredoka,sans-serif}
+/* input */
+.entry{display:flex;gap:10px;margin:16px 0 12px}
+#val{flex:1;font:700 40px Fredoka,sans-serif;text-align:center;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:6px;color:var(--ink);width:100%}
+#val:focus{outline:none;border-color:var(--sun)}
+#val::placeholder{color:var(--line)}
+.go{background:var(--red);color:#fff;border-radius:18px;padding:0 26px;font:700 28px Fredoka,sans-serif;box-shadow:inset 0 -5px 0 var(--redd)}
+.go:active{transform:translateY(2px)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pad button{height:64px;border-radius:16px;background:var(--card);border:2px solid var(--line);font:700 30px Fredoka,sans-serif;box-shadow:inset 0 -4px 0 var(--line)}
+.pad button:active{transform:translateY(2px);box-shadow:none}
+.hist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.hist span{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:3px 12px;font-size:17px}
+.hist span em{font-style:normal;color:var(--red);font-weight:800}
+.row{display:flex;justify-content:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.btn{border:2px solid var(--line);border-radius:99px;padding:10px 22px;min-height:48px;background:var(--card)}
+.btn.p{background:var(--red);border-color:var(--red);color:#fff}
+/* end dialog */
+.veil{position:fixed;inset:0;background:rgba(30,10,5,.55);display:grid;place-items:center;padding:16px;z-index:5}
+.dlg{background:var(--card);border-radius:28px;padding:26px 22px;max-width:420px;width:100%;text-align:center;animation:pop .4s}
+.dlg h2{font-size:38px;margin-bottom:6px}
+.stars{font-size:48px;letter-spacing:6px;color:var(--sun);line-height:1;margin:6px 0}
+.stars .o{color:var(--line)}
+.dlg p{margin:6px 0}
+.conf{position:fixed;top:-20px;width:12px;height:16px;z-index:6;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:420px){.pad button{height:58px}.tile h2{font-size:22px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="home" title="Back to start">Guess the Number</h1>
+  <button class="ib" id="snd" aria-label="Mute sound (M)"></button>
+</header>
+
+<main>
+<section id="launch">
+  <p class="lead">I'm thinking of a number. Pick a level and track it down.</p>
+  <div class="grid" id="tiles"></div>
+  <div class="stats" id="stats"></div>
+  <p class="how">After each guess you'll hear higher or lower, and how close you are. Fewer guesses earn more stars.</p>
+</section>
+
+<section id="game" class="hide">
+  <div class="tl" id="tl"></div>
+  <div class="tries" id="tries"></div>
+  <div class="stage">
+    <svg class="arrow" id="dn" viewBox="0 0 56 56"><path d="M28 48 8 24h12V8h16v16h12z" fill="#3d8fe0"/></svg>
+    <svg id="ball" viewBox="0 0 200 200" aria-live="polite"></svg>
+    <svg class="arrow" id="up" viewBox="0 0 56 56"><path d="M28 8 48 32H36v16H20V32H8z" fill="#e5412f"/></svg>
+  </div>
+  <div id="msg"></div>
+  <div id="sub"></div>
+  <div class="range">
+    <div class="bar"><div class="win" id="win"></div><div id="mks"></div></div>
+    <div class="rl"><span>from <b id="lo"></b></span><span>to <b id="hi"></b></span></div>
+  </div>
+  <form class="entry" id="form">
+    <input id="val" inputmode="none" autocomplete="off" placeholder="?" aria-label="Your guess">
+    <button class="go" type="submit">Guess</button>
+  </form>
+  <div class="pad" id="pad"></div>
+  <div class="hist" id="hist"></div>
+  <div class="row"><button class="btn" id="quit">Give up</button><button class="btn" id="back">Levels</button></div>
+</section>
+</main>
+
+<div class="veil hide" id="veil"><div class="dlg" id="dlg"></div></div>
+
+<script>
+{
+const LV=[
+ {id:'easy',name:'Easy',max:50,tries:8,col:'#3fb56b'},
+ {id:'normal',name:'Normal',max:100,tries:8,col:'#e5412f'},
+ {id:'hard',name:'Hard',max:1000,tries:12,col:'#3d8fe0'},
+ {id:'expert',name:'Expert',max:10000,tries:15,col:'#8a4fd0'}];
+const $=s=>document.getElementById(s);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let stats=ls.get('gtn-stats',{});   // per level: {played,won,best,streak,bestStreak}
+let G=ls.get('gtn-game',null);       // {lv,secret,lo,hi,guesses:[{n,d}],done}
+let muted=ls.get('gtn-mute',false);
+
+/* sound: synthesised with Web Audio */
+let ac;
+function tone(f,t=0,d=.15,type='sine',v=.18,f2){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+ const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);
+ g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d+.02)}catch(e){}}
+const S={key:()=>tone(660,0,.05,'triangle',.08),
+ up:()=>{tone(440,0,.12,'triangle');tone(660,.1,.16,'triangle')},
+ down:()=>{tone(660,0,.12,'triangle');tone(440,.1,.16,'triangle')},
+ bad:()=>tone(180,0,.22,'square',.07,120),
+ win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.3,'triangle',.16)),
+ lose:()=>[392,330,262,196].forEach((f,i)=>tone(f,i*.16,.3,'sawtooth',.06))};
+const ICON={on:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+ off:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16 9l5 6M21 9l-5 6"/></svg>'};
+function drawSnd(){$('snd').innerHTML=muted?ICON.off:ICON.on;$('snd').setAttribute('aria-label',muted?'Turn sound on (M)':'Mute sound (M)')}
+function toggleSnd(){muted=!muted;ls.set('gtn-mute',muted);drawSnd();S.key()}
+
+/* the lottery ball picture */
+function ball(col,text,id){const n=String(text).length,fs=n<=2?78:n===3?64:n===4?44:38;
+ return `<defs><radialGradient id="g${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="${col}" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs>
+ <circle cx="100" cy="100" r="92" fill="${col}"/><circle cx="100" cy="100" r="92" fill="url(#g${id})"/>
+ <circle cx="100" cy="104" r="52" fill="#fff8ec"/><circle cx="100" cy="104" r="52" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="3"/>
+ <text x="100" y="${104+fs*.35}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="${fs}" fill="#2a1612">${text}</text>
+ <ellipse cx="66" cy="44" rx="22" ry="11" fill="#fff" opacity=".5" transform="rotate(-28 66 44)"/>`}
+
+const fmt=n=>n.toLocaleString('en-US');
+const lvOf=id=>LV.find(l=>l.id===id);
+const ideal=l=>Math.ceil(Math.log2(l.max));
+function starsFor(l,n){const k=ideal(l);return n<=k-2?3:n<=k?2:1}
+const st=id=>stats[id]||(stats[id]={played:0,won:0,best:0,streak:0,bestStreak:0});
+
+function showLaunch(){
+ $('launch').classList.remove('hide');$('game').classList.add('hide');
+ $('tiles').innerHTML=LV.map(l=>{const s=st(l.id),res=G&&!G.done&&G.lv===l.id;
+  return `<button class="tile" data-lv="${l.id}">${res?'<span class="tag">Resume</span>':''}
+   <svg viewBox="0 0 200 200">${ball(l.col,l.max>=10000?'10K':l.max,l.id)}</svg>
+   <h2>${l.name}</h2><small>1 to ${fmt(l.max)} · ${l.tries} tries</small>
+   <span class="best">${s.best?'Best: '+s.best+' guess'+(s.best>1?'es':''):'Not won yet'}</span></button>`}).join('');
+ let p=0,w=0,bs=0;LV.forEach(l=>{const s=st(l.id);p+=s.played;w+=s.won;bs=Math.max(bs,s.bestStreak)});
+ $('stats').innerHTML=`<div><b>${p}</b><span>played</span></div><div><b>${p?Math.round(w/p*100):0}%</b><span>won</span></div><div><b>${bs}</b><span>best streak</span></div>`;
+}
+
+function start(id,resume){
+ const l=lvOf(id);
+ if(!(resume&&G&&!G.done&&G.lv===id)){
+  if(G&&!G.done&&G.guesses.length)record(G.lv,false); // walking away from a started game counts as a loss
+  G={lv:id,secret:1+Math.floor(Math.random()*l.max),lo:1,hi:l.max,guesses:[],done:false};save()}
+ $('launch').classList.add('hide');$('game').classList.remove('hide');
+ $('val').value='';render();$('msg').textContent=G.guesses.length?'Welcome back':'Make a guess';
+ $('sub').textContent=G.guesses.length?'':`It's between 1 and ${fmt(l.max)}`;
+ setBall(G.guesses.length?G.guesses[G.guesses.length-1].n:'?');
+}
+const save=()=>ls.set('gtn-game',G);
+function setBall(t){const l=lvOf(G.lv),b=$('ball');b.innerHTML=ball(l.col,typeof t==='number'?t:t,'m');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+
+function render(){
+ const l=lvOf(G.lv),used=G.guesses.length,left=l.tries-used;
+ $('tl').textContent=`${l.name} · ${left} ${left===1?'try':'tries'} left`;
+ $('tries').innerHTML=Array.from({length:l.tries},(_,i)=>`<i class="${i<used?'u':''}"></i>`).join('');
+ const pct=n=>(n-1)/(l.max-1)*100;
+ $('win').style.left=pct(G.lo)+'%';$('win').style.width=Math.max(1.5,pct(G.hi)-pct(G.lo))+'%';
+ $('mks').innerHTML=G.guesses.map(g=>`<i class="mk" style="left:${pct(g.n)}%"></i>`).join('');
+ $('lo').textContent=fmt(G.lo);$('hi').textContent=fmt(G.hi);
+ $('hist').innerHTML=G.guesses.map(g=>`<span>${fmt(g.n)} <em>${g.d>0?'↑':g.d<0?'↓':'✓'}</em></span>`).join('');
+ const last=G.guesses[G.guesses.length-1];
+ $('up').classList.toggle('on',!!last&&last.d>0);$('dn').classList.toggle('on',!!last&&last.d<0);
+}
+
+function heat(l,diff){const r=diff/l.max;
+ return r<=.01?['Scorching!','#e5412f']:r<=.05?['Hot','#ff7a2b']:r<=.15?['Warm','#e8a317']:r<=.3?['Cool','#4fa3c7']:['Cold','#3d6fe0']}
+
+function nope(t){$('sub').textContent=t;S.bad();const f=$('form');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}
+
+function guess(){
+ if(!G||G.done)return;
+ const l=lvOf(G.lv),raw=$('val').value.trim(),n=Number(raw);
+ if(!raw)return nope('Type a number first');
+ if(!Number.isInteger(n)||n<1||n>l.max)return nope(`Pick a whole number from 1 to ${fmt(l.max)}`);
+ if(G.guesses.some(g=>g.n===n))return nope(`You already tried ${fmt(n)}`);
+ if(n<G.lo)return nope(`It's higher than ${fmt(G.lo-1)}, try again`);
+ if(n>G.hi)return nope(`It's lower than ${fmt(G.hi+1)}, try again`);
+ const d=Math.sign(G.secret-n);G.guesses.push({n,d});$('val').value='';setBall(n);
+ if(d===0){G.done=true;save();render();$('msg').textContent='You got it!';$('sub').textContent='';S.win();setTimeout(()=>finish(true),650);return}
+ if(d>0)G.lo=n+1;else G.hi=n-1;
+ save();render();
+ const [h,c]=heat(l,Math.abs(G.secret-n));
+ $('msg').textContent=d>0?'Go higher':'Go lower';
+ $('sub').innerHTML=`<span class="heat" style="background:${c}">${h}</span>`;
+ d>0?S.up():S.down();
+ if(G.guesses.length>=l.tries){G.done=true;save();S.lose();setTimeout(()=>finish(false),700)}
+}
+
+function record(id,won,n){const s=st(id);s.played++;
+ if(won){s.won++;s.streak++;s.bestStreak=Math.max(s.bestStreak,s.streak);if(!s.best||n<s.best)s.best=n}else s.streak=0;ls.set('gtn-stats',stats)}
+
+function finish(won,gaveUp){
+ const l=lvOf(G.lv),n=G.guesses.length,prev=st(l.id).best;
+ record(l.id,won,n);
+ let h;
+ if(won){const k=starsFor(l,n),nb=!prev||n<prev;
+  h=`<h2>You got it!</h2><div class="stars">${'★'.repeat(k)}<span class="o">${'★'.repeat(3-k)}</span></div>
+  <p>The number was <b>${fmt(G.secret)}</b>.<br>Found in ${n} guess${n>1?'es':''}.</p>
+  <p>${nb?'🎉 New best for '+l.name+'!':'Your best is '+prev+'.'}</p><p style="color:var(--mute);font-size:16px">A perfect strategy needs at most ${ideal(l)}.</p>`;confetti()}
+ else h=`<h2>${gaveUp?'Revealed':'Out of tries'}</h2><svg viewBox="0 0 200 200" style="width:130px">${ball(l.col,G.secret,'e')}</svg>
+  <p>The number was <b>${fmt(G.secret)}</b>.</p><p style="color:var(--mute);font-size:16px">Tip: guess the middle of the yellow range each time.</p>`;
+ $('dlg').innerHTML=h+`<div class="row"><button class="btn p" id="again">Play again</button><button class="btn" id="lvls">Levels</button></div>`;
+ $('veil').classList.remove('hide');$('again').focus();
+ $('again').onclick=()=>{$('veil').classList.add('hide');start(l.id)};
+ $('lvls').onclick=()=>{$('veil').classList.add('hide');showLaunch()};
+}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const c=['#e5412f','#ffc531','#3fb56b','#3d8fe0','#8a4fd0'];
+ for(let i=0;i<60;i++){const e=document.createElement('i');e.className='conf';e.style.left=Math.random()*100+'vw';e.style.background=c[i%5];
+  e.style.animationDuration=1.6+Math.random()*1.6+'s';e.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),3800)}}
+
+/* keypad */
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','C'].map(k=>`<button type="button" data-k="${k}" aria-label="${k==='⌫'?'Delete':k==='C'?'Clear':k}">${k}</button>`).join('');
+function key(k){if(!G||G.done)return;const v=$('val'),l=lvOf(G.lv);
+ if(k==='⌫')v.value=v.value.slice(0,-1);else if(k==='C')v.value='';
+ else if(v.value.length<String(l.max).length)v.value=(v.value==='0'?'':v.value)+k;S.key()}
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
+$('form').onsubmit=e=>{e.preventDefault();guess()};
+$('val').oninput=()=>{$('val').value=$('val').value.replace(/\D/g,'').slice(0,String(lvOf(G.lv).max).length)};
+$('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t){S.key();start(t.dataset.lv,true)}};
+$('home').onclick=$('back').onclick=()=>{S.key();showLaunch()};
+$('quit').onclick=()=>{if(!G||G.done)return;if(!G.guesses.length){showLaunch();return}G.done=true;save();S.lose();finish(false,true)};
+$('snd').onclick=toggleSnd;
+document.addEventListener('keydown',e=>{
+ if(e.target!==$('val')&&!$('game').classList.contains('hide')&&/^[0-9]$/.test(e.key)){key(e.key);e.preventDefault()}
+ else if(e.target!==$('val')&&e.key==='Backspace'&&!$('game').classList.contains('hide')){key('⌫');e.preventDefault()}
+ else if(e.key==='Enter'&&e.target!==$('val')&&!$('game').classList.contains('hide')&&$('veil').classList.contains('hide')){guess();e.preventDefault()}
+ else if((e.key==='m'||e.key==='M')&&e.target!==$('val'))toggleSnd();
+ else if(e.key==='Escape'&&!$('veil').classList.contains('hide')){$('veil').classList.add('hide');showLaunch()}});
+drawSnd();showLaunch();
+}
+</script>
+</body>
+</html>
