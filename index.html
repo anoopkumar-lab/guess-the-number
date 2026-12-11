@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Guess the Number</title>
-<meta name="claude:search" content="A number guessing game: the computer hides a number and you guess it with higher or lower clues, a hot and cold hint and a range bar that narrows as you play. Four levels from 1 to 50 up to 1 to 10,000, limited tries, stars, best scores and streaks. Big carnival lottery-ball look with a large keypad for phones and synthesised sound effects with a mute button.">
+<meta name="claude:search" content="A number guessing game: the computer hides a number and you guess it with higher or lower clues, a hot and cold hint and a range bar that narrows as you play. Play alone, or two players on one phone each pick a secret number and take turns guessing the other one. Four levels from 1 to 50 up to 1 to 10,000, limited tries, stars, best scores and streaks. Big carnival lottery-ball look with a large keypad for phones and synthesised sound effects with a mute button.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -71,9 +71,9 @@ main{max-width:640px;margin:0 auto;padding:30px 16px 40px}
 .rl b{color:var(--ink);font:700 20px Fredoka,sans-serif}
 /* input */
 .entry{display:flex;gap:10px;margin:16px 0 12px}
-#val{flex:1;font:700 40px Fredoka,sans-serif;text-align:center;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:6px;color:var(--ink);width:100%}
-#val:focus{outline:none;border-color:var(--sun)}
-#val::placeholder{color:var(--line)}
+#val,#sval{flex:1;font:700 40px Fredoka,sans-serif;text-align:center;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:6px;color:var(--ink);width:100%}
+#val:focus,#sval:focus{outline:none;border-color:var(--sun)}
+#val::placeholder,#sval::placeholder{color:var(--line)}
 .go{background:var(--red);color:#fff;border-radius:18px;padding:0 26px;font:700 28px Fredoka,sans-serif;box-shadow:inset 0 -5px 0 var(--redd)}
 .go:active{transform:translateY(2px)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -94,6 +94,25 @@ main{max-width:640px;margin:0 auto;padding:30px 16px 40px}
 .dlg p{margin:6px 0}
 .conf{position:fixed;top:-20px;width:12px;height:16px;z-index:6;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* players */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:5px;max-width:440px;margin:0 auto 14px}
+.seg button{border-radius:99px;min-height:56px;font:700 22px Fredoka,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
+.seg svg{width:32px;height:26px;fill:currentColor}
+.seg button.on{background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 var(--redd)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px;margin:0 auto 6px}
+.names label{font-size:15px;color:var(--mute)}
+.names input{display:block;width:100%;margin-top:3px;font:700 20px Fredoka,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.names input:focus{outline:none;border-color:var(--sun)}
+.hcard{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:28px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.hcard h2{font-size:clamp(28px,7vw,38px);text-wrap:balance}.hcard p{margin:0;color:var(--mute);font-size:20px;text-wrap:balance}
+.phone{width:120px;height:120px}
+.btn.big{font:700 26px Fredoka,sans-serif;padding:14px 40px;box-shadow:inset 0 -5px 0 var(--redd)}
+.warn{background:#2a1612;color:#ffc531;border-radius:18px;padding:12px 16px;text-align:center;font:700 22px Fredoka,sans-serif;margin-bottom:14px}
+.sh{text-align:center;font-size:clamp(26px,6.5vw,34px);margin-bottom:4px}
+.sc{display:grid;gap:10px;margin:14px 0}
+.sc div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:10px 14px;font-size:18px}
+.sc div.w{outline:3px solid var(--sun)}
+.sc b{font:700 22px Fredoka,sans-serif}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:420px){.pad button{height:58px}.tile h2{font-size:22px}}
 </style>
@@ -106,10 +125,18 @@ main{max-width:640px;margin:0 auto;padding:30px 16px 40px}
 
 <main>
 <section id="launch">
-  <p class="lead">I'm thinking of a number. Pick a level and track it down.</p>
+  <div class="seg" id="seg" aria-label="Players">
+    <button data-m="1"><svg viewBox="0 0 40 32"><circle cx="20" cy="10" r="7"/><path d="M6 31c0-9 6-13 14-13s14 4 14 13z"/></svg>1 Player</button>
+    <button data-m="2"><svg viewBox="0 0 40 32"><circle cx="13" cy="10" r="6"/><path d="M1 31c0-8 5-12 12-12s12 4 12 12z"/><circle cx="28" cy="10" r="6" opacity=".6"/><path d="M27 19c7 0 12 4 12 12H27z" opacity=".6"/></svg>2 Players</button>
+  </div>
+  <div class="names hide" id="names">
+    <label>First player<input id="n0" maxlength="12" autocomplete="off"></label>
+    <label>Second player<input id="n1" maxlength="12" autocomplete="off"></label>
+  </div>
+  <p class="lead" id="lead"></p>
   <div class="grid" id="tiles"></div>
   <div class="stats" id="stats"></div>
-  <p class="how">After each guess you'll hear higher or lower, and how close you are. Fewer guesses earn more stars.</p>
+  <p class="how" id="how"></p>
 </section>
 
 <section id="game" class="hide">
@@ -134,6 +161,28 @@ main{max-width:640px;margin:0 auto;padding:30px 16px 40px}
   <div class="hist" id="hist"></div>
   <div class="row"><button class="btn" id="quit">Give up</button><button class="btn" id="back">Levels</button></div>
 </section>
+
+<section id="hand" class="hide">
+  <div class="hcard">
+    <svg class="phone" viewBox="0 0 120 120"><rect x="34" y="10" width="52" height="96" rx="10" fill="#2a1612"/><rect x="39" y="20" width="42" height="74" rx="4" fill="#ffc531"/><circle cx="60" cy="100" r="3" fill="#fff8ec"/><path d="M14 52c8-10 8-22 0-32M106 52c-8-10-8-22 0-32" stroke="#e5412f" stroke-width="5" fill="none" stroke-linecap="round"/><text x="60" y="66" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="30" fill="#2a1612">?</text></svg>
+    <h2 id="hh"></h2>
+    <p id="hp"></p>
+    <button class="btn p big" id="hgo">I'm ready</button>
+    <button class="btn" id="hx">Quit to levels</button>
+  </div>
+</section>
+
+<section id="setsec" class="hide">
+  <div class="warn" id="warn"></div>
+  <h2 class="sh" id="sh"></h2>
+  <p class="tl" id="sr"></p>
+  <form class="entry" id="sform">
+    <input id="sval" inputmode="none" autocomplete="off" placeholder="?" aria-label="Your secret number">
+    <button class="go" type="submit">Lock in</button>
+  </form>
+  <div class="pad" id="spad"></div>
+  <div class="row"><button class="btn" id="rand">Pick one for me</button><button class="btn" id="sx">Quit</button></div>
+</section>
 </main>
 
 <div class="veil hide" id="veil"><div class="dlg" id="dlg"></div></div>
@@ -146,10 +195,15 @@ const LV=[
  {id:'hard',name:'Hard',max:1000,tries:12,col:'#3d8fe0'},
  {id:'expert',name:'Expert',max:10000,tries:15,col:'#8a4fd0'}];
 const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let stats=ls.get('gtn-stats',{});   // per level: {played,won,best,streak,bestStreak}
-let G=ls.get('gtn-game',null);       // {lv,secret,lo,hi,guesses:[{n,d}],done}
+let stats=ls.get('gtn-stats',{});   // 1 player, per level: {played,won,best,streak,bestStreak}
+let G1=ls.get('gtn-game',null);      // 1 player game: {lv,secret,lo,hi,guesses:[{n,d}],done}
+let T=ls.get('gtn-2p',null);         // 2 player match: {lv,names,secrets,phase,res,G}
+let MODE=ls.get('gtn-mode',1);       // which mode the launch screen shows
+let names=ls.get('gtn-names',['Player 1','Player 2']);
 let muted=ls.get('gtn-mute',false);
+let G=null,PM=1;                     // round on screen, and its mode
 
 /* sound: synthesised with Web Audio */
 let ac;
@@ -160,6 +214,7 @@ const S={key:()=>tone(660,0,.05,'triangle',.08),
  up:()=>{tone(440,0,.12,'triangle');tone(660,.1,.16,'triangle')},
  down:()=>{tone(660,0,.12,'triangle');tone(440,.1,.16,'triangle')},
  bad:()=>tone(180,0,.22,'square',.07,120),
+ lock:()=>{tone(300,0,.08,'square',.06);tone(200,.07,.12,'square',.06)},
  win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.3,'triangle',.16)),
  lose:()=>[392,330,262,196].forEach((f,i)=>tone(f,i*.16,.3,'sawtooth',.06))};
 const ICON={on:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
@@ -180,34 +235,70 @@ const lvOf=id=>LV.find(l=>l.id===id);
 const ideal=l=>Math.ceil(Math.log2(l.max));
 function starsFor(l,n){const k=ideal(l);return n<=k-2?3:n<=k?2:1}
 const st=id=>stats[id]||(stats[id]={played:0,won:0,best:0,streak:0,bestStreak:0});
+const SECS=['launch','game','hand','setsec'];
+function show(id){SECS.forEach(s=>$(s).classList.toggle('hide',s!==id));scrollTo(0,0)}
+const live2=()=>T&&T.phase!=='end';
 
+/* launch screen */
 function showLaunch(){
- $('launch').classList.remove('hide');$('game').classList.add('hide');
- $('tiles').innerHTML=LV.map(l=>{const s=st(l.id),res=G&&!G.done&&G.lv===l.id;
+ show('launch');
+ document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',+b.dataset.m===MODE));
+ $('names').classList.toggle('hide',MODE!==2);$('n0').value=names[0];$('n1').value=names[1];
+ $('lead').textContent=MODE===1?"I'm thinking of a number. Pick a level and track it down."
+  :'Each player picks a secret number, then you take turns guessing the other one. Fewest guesses wins.';
+ $('tiles').innerHTML=LV.map(l=>{const s=st(l.id),res=MODE===1?G1&&!G1.done&&G1.lv===l.id:live2()&&T.lv===l.id;
   return `<button class="tile" data-lv="${l.id}">${res?'<span class="tag">Resume</span>':''}
    <svg viewBox="0 0 200 200">${ball(l.col,l.max>=10000?'10K':l.max,l.id)}</svg>
-   <h2>${l.name}</h2><small>1 to ${fmt(l.max)} · ${l.tries} tries</small>
-   <span class="best">${s.best?'Best: '+s.best+' guess'+(s.best>1?'es':''):'Not won yet'}</span></button>`}).join('');
+   <h2>${l.name}</h2><small>1 to ${fmt(l.max)} · ${l.tries} tries${MODE===2?' each':''}</small>
+   ${MODE===1?`<span class="best">${s.best?'Best: '+s.best+' guess'+(s.best>1?'es':''):'Not won yet'}</span>`:''}</button>`}).join('');
+ $('stats').classList.toggle('hide',MODE!==1);
  let p=0,w=0,bs=0;LV.forEach(l=>{const s=st(l.id);p+=s.played;w+=s.won;bs=Math.max(bs,s.bestStreak)});
  $('stats').innerHTML=`<div><b>${p}</b><span>played</span></div><div><b>${p?Math.round(w/p*100):0}%</b><span>won</span></div><div><b>${bs}</b><span>best streak</span></div>`;
+ $('how').textContent=MODE===1?"After each guess you'll hear higher or lower, and how close you are. Fewer guesses earn more stars."
+  :'One phone, passed between you. Single-player scores are not changed by two-player games.';
+}
+const newRound=(lv,secret)=>({lv,secret,lo:1,hi:lvOf(lv).max,guesses:[],done:false});
+
+/* 1 player */
+function start1(id,resume){
+ if(!(resume&&G1&&!G1.done&&G1.lv===id)){
+  if(G1&&!G1.done&&G1.guesses.length)record(G1.lv,false); // walking away from a started game counts as a loss
+  G1=newRound(id,1+Math.floor(Math.random()*lvOf(id).max));ls.set('gtn-game',G1)}
+ G=G1;PM=1;showGame(G.guesses.length?'Welcome back':'Make a guess',G.guesses.length?'':`It's between 1 and ${fmt(lvOf(id).max)}`);
 }
 
-function start(id,resume){
- const l=lvOf(id);
- if(!(resume&&G&&!G.done&&G.lv===id)){
-  if(G&&!G.done&&G.guesses.length)record(G.lv,false); // walking away from a started game counts as a loss
-  G={lv:id,secret:1+Math.floor(Math.random()*l.max),lo:1,hi:l.max,guesses:[],done:false};save()}
- $('launch').classList.add('hide');$('game').classList.remove('hide');
- $('val').value='';render();$('msg').textContent=G.guesses.length?'Welcome back':'Make a guess';
- $('sub').textContent=G.guesses.length?'':`It's between 1 and ${fmt(l.max)}`;
- setBall(G.guesses.length?G.guesses[G.guesses.length-1].n:'?');
+/* 2 players */
+const nm=i=>esc(T.names[i]);
+function start2(id,fresh){
+ if(fresh||!(live2()&&T.lv===id)){T={lv:id,names:names.map((n,i)=>n.trim()||'Player '+(i+1)),secrets:[null,null],phase:'set0',res:[null,null],G:null};save2()}
+ if((T.phase==='play0'||T.phase==='play1')&&T.G&&T.G.guesses.length){G=T.G;PM=2;showGame('Welcome back','');return}
+ hand();
 }
-const save=()=>ls.set('gtn-game',G);
-function setBall(t){const l=lvOf(G.lv),b=$('ball');b.innerHTML=ball(l.col,typeof t==='number'?t:t,'m');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+const save2=()=>ls.set('gtn-2p',T);
+function hand(){
+ const ph=T.phase,k=+ph.slice(-1),o=1-k,l=lvOf(T.lv);show('hand');
+ if(ph.startsWith('set')){$('hh').innerHTML=`${nm(k)}, pick a secret number`;$('hp').innerHTML=`Hide the phone from ${nm(o)}, then tap I'm ready.`;$('hgo').textContent="I'm ready"}
+ else{$('hh').innerHTML=`Pass the phone to ${nm(k)}`;$('hp').innerHTML=`${nm(k)} has ${l.tries} tries to guess ${nm(o)}'s number.`;$('hgo').textContent='Start guessing'}
+ $('hgo').focus();
+}
+function handGo(){S.key();const ph=T.phase,k=+ph.slice(-1),l=lvOf(T.lv);
+ if(ph.startsWith('set')){show('setsec');$('warn').innerHTML=`Hide the phone from ${nm(1-k)}!`;$('sh').innerHTML=`${nm(k)}, your secret number`;
+  $('sr').textContent=`Any whole number from 1 to ${fmt(l.max)}`;$('sval').value='';return}
+ T.G=newRound(T.lv,T.secrets[1-k]);save2();G=T.G;PM=2;showGame(`Find ${nm(1-k)}'s number`,`It's between 1 and ${fmt(l.max)}`);
+}
+function lockSecret(){const l=lvOf(T.lv),raw=$('sval').value.trim(),n=Number(raw),k=+T.phase.slice(-1);
+ if(!raw||!Number.isInteger(n)||n<1||n>l.max){S.bad();shake('sform');$('sr').textContent=`Pick a whole number from 1 to ${fmt(l.max)}`;return}
+ T.secrets[k]=n;T.phase=k===0?'set1':'play0';save2();$('sval').value='';S.lock();hand();
+}
 
+/* the guessing round, shared by both modes */
+function showGame(msg,sub){show('game');$('val').value='';render();$('msg').innerHTML=msg;$('sub').textContent=sub;
+ setBall(G.guesses.length?G.guesses[G.guesses.length-1].n:'?');$('back').textContent=PM===2?'Pause':'Levels'}
+const save=()=>PM===1?ls.set('gtn-game',G):save2();
+function setBall(t){const l=lvOf(G.lv),b=$('ball');b.innerHTML=ball(l.col,t,'m');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
 function render(){
  const l=lvOf(G.lv),used=G.guesses.length,left=l.tries-used;
- $('tl').textContent=`${l.name} · ${left} ${left===1?'try':'tries'} left`;
+ $('tl').innerHTML=`${PM===2?nm(+T.phase.slice(-1))+' guessing':l.name} · ${left} ${left===1?'try':'tries'} left`;
  $('tries').innerHTML=Array.from({length:l.tries},(_,i)=>`<i class="${i<used?'u':''}"></i>`).join('');
  const pct=n=>(n-1)/(l.max-1)*100;
  $('win').style.left=pct(G.lo)+'%';$('win').style.width=Math.max(1.5,pct(G.hi)-pct(G.lo))+'%';
@@ -217,12 +308,10 @@ function render(){
  const last=G.guesses[G.guesses.length-1];
  $('up').classList.toggle('on',!!last&&last.d>0);$('dn').classList.toggle('on',!!last&&last.d<0);
 }
-
 function heat(l,diff){const r=diff/l.max;
  return r<=.01?['Scorching!','#e5412f']:r<=.05?['Hot','#ff7a2b']:r<=.15?['Warm','#e8a317']:r<=.3?['Cool','#4fa3c7']:['Cold','#3d6fe0']}
-
-function nope(t){$('sub').textContent=t;S.bad();const f=$('form');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}
-
+function shake(id){const f=$(id);f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}
+function nope(t){$('sub').textContent=t;S.bad();shake('form')}
 function guess(){
  if(!G||G.done)return;
  const l=lvOf(G.lv),raw=$('val').value.trim(),n=Number(raw);
@@ -241,48 +330,70 @@ function guess(){
  d>0?S.up():S.down();
  if(G.guesses.length>=l.tries){G.done=true;save();S.lose();setTimeout(()=>finish(false),700)}
 }
-
 function record(id,won,n){const s=st(id);s.played++;
  if(won){s.won++;s.streak++;s.bestStreak=Math.max(s.bestStreak,s.streak);if(!s.best||n<s.best)s.best=n}else s.streak=0;ls.set('gtn-stats',stats)}
 
+function dialog(h,btns){$('dlg').innerHTML=h+`<div class="row">${btns.map((b,i)=>`<button class="btn${i?'':' p'}" data-i="${i}">${b[0]}</button>`).join('')}</div>`;
+ $('veil').classList.remove('hide');$('dlg').querySelector('button').focus();
+ $('dlg').querySelectorAll('.row button').forEach(b=>b.onclick=()=>{$('veil').classList.add('hide');btns[b.dataset.i][1]()})}
+const tip='<p style="color:var(--mute);font-size:16px">Tip: guess the middle of the yellow range each time.</p>';
 function finish(won,gaveUp){
- const l=lvOf(G.lv),n=G.guesses.length,prev=st(l.id).best;
- record(l.id,won,n);
- let h;
- if(won){const k=starsFor(l,n),nb=!prev||n<prev;
-  h=`<h2>You got it!</h2><div class="stars">${'★'.repeat(k)}<span class="o">${'★'.repeat(3-k)}</span></div>
+ const l=lvOf(G.lv),n=G.guesses.length;
+ if(PM===2)return finish2(won,n);
+ const prev=st(l.id).best;record(l.id,won,n);
+ if(won){const k=starsFor(l,n),nb=!prev||n<prev;confetti();
+  dialog(`<h2>You got it!</h2><div class="stars">${'★'.repeat(k)}<span class="o">${'★'.repeat(3-k)}</span></div>
   <p>The number was <b>${fmt(G.secret)}</b>.<br>Found in ${n} guess${n>1?'es':''}.</p>
-  <p>${nb?'🎉 New best for '+l.name+'!':'Your best is '+prev+'.'}</p><p style="color:var(--mute);font-size:16px">A perfect strategy needs at most ${ideal(l)}.</p>`;confetti()}
- else h=`<h2>${gaveUp?'Revealed':'Out of tries'}</h2><svg viewBox="0 0 200 200" style="width:130px">${ball(l.col,G.secret,'e')}</svg>
-  <p>The number was <b>${fmt(G.secret)}</b>.</p><p style="color:var(--mute);font-size:16px">Tip: guess the middle of the yellow range each time.</p>`;
- $('dlg').innerHTML=h+`<div class="row"><button class="btn p" id="again">Play again</button><button class="btn" id="lvls">Levels</button></div>`;
- $('veil').classList.remove('hide');$('again').focus();
- $('again').onclick=()=>{$('veil').classList.add('hide');start(l.id)};
- $('lvls').onclick=()=>{$('veil').classList.add('hide');showLaunch()};
+  <p>${nb?'New best for '+l.name+'!':'Your best is '+prev+'.'}</p><p style="color:var(--mute);font-size:16px">A perfect strategy needs at most ${ideal(l)}.</p>`,
+  [['Play again',()=>start1(l.id)],['Levels',showLaunch]])}
+ else dialog(`<h2>${gaveUp?'Revealed':'Out of tries'}</h2><svg viewBox="0 0 200 200" style="width:130px">${ball(l.col,G.secret,'e')}</svg>
+  <p>The number was <b>${fmt(G.secret)}</b>.</p>${tip}`,[['Play again',()=>start1(l.id)],['Levels',showLaunch]]);
+}
+function finish2(won,n){
+ const k=+T.phase.slice(-1),l=lvOf(T.lv);T.res[k]=won?n:null;
+ const line=won?`<p><b>${nm(k)}</b> found ${nm(1-k)}'s number <b>${fmt(G.secret)}</b> in ${n} guess${n>1?'es':''}.</p>`
+  :`<p><b>${nm(k)}</b> didn't find it. ${nm(1-k)}'s number was <b>${fmt(G.secret)}</b>.</p>`;
+ if(k===0){T.phase='play1';save2();
+  dialog(`<h2>${won?'Got it!':'Not this time'}</h2>${line}<p>Now it's ${nm(1)}'s turn to guess.</p>`,[[`Pass to ${nm(1)}`,hand],['Pause',showLaunch]]);return}
+ T.phase='end';save2();
+ const sc=r=>r==null?Infinity:r,a=sc(T.res[0]),b=sc(T.res[1]),wi=a<b?0:b<a?1:-1;
+ if(wi>=0)confetti();
+ const row=i=>`<div class="${wi===i?'w':''}"><span>${nm(i)}</span><b>${T.res[i]==null?'Not found':T.res[i]+' guess'+(T.res[i]>1?'es':'')}</b></div>`;
+ dialog(`<h2>${wi<0?"It's a draw!":nm(wi)+' wins!'}</h2>${line}<div class="sc">${row(0)}${row(1)}</div>`,
+  [['Rematch',()=>start2(T.lv,true)],['Levels',showLaunch]]);
 }
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const c=['#e5412f','#ffc531','#3fb56b','#3d8fe0','#8a4fd0'];
  for(let i=0;i<60;i++){const e=document.createElement('i');e.className='conf';e.style.left=Math.random()*100+'vw';e.style.background=c[i%5];
   e.style.animationDuration=1.6+Math.random()*1.6+'s';e.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),3800)}}
 
-/* keypad */
-$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','C'].map(k=>`<button type="button" data-k="${k}" aria-label="${k==='⌫'?'Delete':k==='C'?'Clear':k}">${k}</button>`).join('');
-function key(k){if(!G||G.done)return;const v=$('val'),l=lvOf(G.lv);
+/* keypads */
+const padHTML=['1','2','3','4','5','6','7','8','9','⌫','0','C'].map(k=>`<button type="button" data-k="${k}" aria-label="${k==='⌫'?'Delete':k==='C'?'Clear':k}">${k}</button>`).join('');
+$('pad').innerHTML=$('spad').innerHTML=padHTML;
+const onSet=()=>!$('setsec').classList.contains('hide'),onGame=()=>!$('game').classList.contains('hide');
+function key(k){const set=onSet();if(!set&&(!G||G.done))return;const v=$(set?'sval':'val'),len=String(lvOf(set?T.lv:G.lv).max).length;
  if(k==='⌫')v.value=v.value.slice(0,-1);else if(k==='C')v.value='';
- else if(v.value.length<String(l.max).length)v.value=(v.value==='0'?'':v.value)+k;S.key()}
-$('pad').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
+ else if(v.value.length<len)v.value=(v.value==='0'?'':v.value)+k;S.key()}
+$('pad').onclick=$('spad').onclick=e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)};
 $('form').onsubmit=e=>{e.preventDefault();guess()};
+$('sform').onsubmit=e=>{e.preventDefault();lockSecret()};
 $('val').oninput=()=>{$('val').value=$('val').value.replace(/\D/g,'').slice(0,String(lvOf(G.lv).max).length)};
-$('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t){S.key();start(t.dataset.lv,true)}};
-$('home').onclick=$('back').onclick=()=>{S.key();showLaunch()};
-$('quit').onclick=()=>{if(!G||G.done)return;if(!G.guesses.length){showLaunch();return}G.done=true;save();S.lose();finish(false,true)};
+$('sval').oninput=()=>{$('sval').value=$('sval').value.replace(/\D/g,'').slice(0,String(lvOf(T.lv).max).length)};
+$('rand').onclick=()=>{$('sval').value=1+Math.floor(Math.random()*lvOf(T.lv).max);S.key()};
+$('seg').onclick=e=>{const b=e.target.closest('button');if(b){MODE=+b.dataset.m;ls.set('gtn-mode',MODE);S.key();showLaunch()}};
+['n0','n1'].forEach((id,i)=>$(id).oninput=()=>{names[i]=$(id).value;ls.set('gtn-names',names)});
+$('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t){S.key();MODE===1?start1(t.dataset.lv,true):start2(t.dataset.lv)}};
+$('home').onclick=$('back').onclick=$('hx').onclick=$('sx').onclick=()=>{S.key();showLaunch()};
+$('hgo').onclick=handGo;
+$('quit').onclick=()=>{if(!G||G.done)return;if(PM===1&&!G.guesses.length){showLaunch();return}G.done=true;save();S.lose();finish(false,true)};
 $('snd').onclick=toggleSnd;
 document.addEventListener('keydown',e=>{
- if(e.target!==$('val')&&!$('game').classList.contains('hide')&&/^[0-9]$/.test(e.key)){key(e.key);e.preventDefault()}
- else if(e.target!==$('val')&&e.key==='Backspace'&&!$('game').classList.contains('hide')){key('⌫');e.preventDefault()}
- else if(e.key==='Enter'&&e.target!==$('val')&&!$('game').classList.contains('hide')&&$('veil').classList.contains('hide')){guess();e.preventDefault()}
- else if((e.key==='m'||e.key==='M')&&e.target!==$('val'))toggleSnd();
- else if(e.key==='Escape'&&!$('veil').classList.contains('hide')){$('veil').classList.add('hide');showLaunch()}});
+ const inp=e.target.tagName==='INPUT',veil=!$('veil').classList.contains('hide');
+ if(veil){if(e.key==='Escape'){$('veil').classList.add('hide');showLaunch()}return}
+ if(!inp&&(onGame()||onSet())&&/^[0-9]$/.test(e.key)){key(e.key);e.preventDefault()}
+ else if(!inp&&(onGame()||onSet())&&e.key==='Backspace'){key('⌫');e.preventDefault()}
+ else if(!inp&&e.key==='Enter'&&(onGame()||onSet())){onGame()?guess():lockSecret();e.preventDefault()}
+ else if((e.key==='m'||e.key==='M')&&!inp)toggleSnd()});
 drawSnd();showLaunch();
 }
 </script>

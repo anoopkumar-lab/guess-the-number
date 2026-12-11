@@ -6,6 +6,7 @@ The computer hides a number and you track it down with higher or lower clues.
 - A hot and cold hint after every guess, and a range bar that narrows as you play
 - Big on-screen keypad for phones, or type on a keyboard (Enter to guess, M to mute)
 - Up to three stars per win, best score per level, win rate and streaks, saved in the browser
+- **2 players** on one phone: each player secretly picks a number (with a reminder to hide the phone), then you take turns guessing the other one; fewest guesses wins
 - Synthesised sound effects with a mute button
 
 **Play:** https://anoopkumar-lab.github.io/guess-the-number/
